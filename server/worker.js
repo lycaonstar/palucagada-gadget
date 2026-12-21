@@ -178,6 +178,9 @@ export default {
 
     const assetResponse = await env.ASSETS.fetch(request);
     const nextHeaders = new Headers(assetResponse.headers);
+    if (url.pathname === '/ota-manifest.json' || url.pathname === '/index.html') {
+      nextHeaders.set('Cache-Control', 'no-store');
+    }
     applySecurityHeaders(nextHeaders);
     return new Response(assetResponse.body, {
       status: assetResponse.status,

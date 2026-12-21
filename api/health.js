@@ -4,9 +4,12 @@ import { sendJson } from '../server/http.js';
 
 function getVersionInfo() {
   return {
-    latest: getEnv('APP_LATEST_VERSION').trim() || '1.0.0',
-    min: getEnv('APP_MIN_VERSION').trim() || '1.0.0',
+    latest: getEnv('APP_LATEST_VERSION').trim() || '1.0.5',
+    min: getEnv('APP_MIN_VERSION').trim() || '1.0.5',
     downloadUrl: getEnv('APP_UPDATE_URL').trim() || '',
+    otaManifestUrl:
+      getEnv('APP_OTA_MANIFEST_URL').trim() ||
+      'https://palucagada-gadget.palucagada-gadget.workers.dev/ota-manifest.json',
     notes: getEnv('APP_UPDATE_NOTES').trim() || '',
   };
 }

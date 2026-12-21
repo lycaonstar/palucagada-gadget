@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, RefreshCw, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { Download, Loader2, RefreshCw, ShieldAlert, Sparkles, X, CheckCircle2 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 
-const CURRENT_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.3';
+const CURRENT_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.5';
 const CHECK_THROTTLE_MS = 60000;
 
 function compareSemver(a, b) {
@@ -19,6 +19,7 @@ export default function UpdateGateModal() {
   const [updateInfo, setUpdateInfo] = useState(null);
   const [checking, setChecking] = useState(false);
   const [dismissedOptional, setDismissedOptional] = useState(false);
+  const [dlState, setDlState] = useState({ state: 'idle', percent: 0, message: '' });
   const lastCheckedRef = useRef(0);
 
   const checkVersion = useCallback(async (force = false) => {
@@ -42,6 +43,7 @@ export default function UpdateGateModal() {
         latest: info.latest,
         min: info.min || info.latest,
         downloadUrl: info.downloadUrl || '',
+        otaManifestUrl: info.otaManifestUrl || '',
         notes: info.notes || '',
       });
     } else {
@@ -61,27 +63,52 @@ export default function UpdateGateModal() {
       }
     };
 
+    const onProgress = (e) => {
+      const detail = e?.detail || {};
+      setDlState({
+        state: detail.state || 'idle',
+        percent: Number(detail.percent || 0),
+        message: detail.message || '',
+      });
+    };
+
     window.addEventListener('focus', onResume);
     document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('android:update-progress', onProgress);
     return () => {
       active = false;
       window.removeEventListener('focus', onResume);
       document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('android:update-progress', onProgress);
     };
   }, [checkVersion]);
 
   if (!updateInfo) return null;
 
-  const handleDownload = () => {
-    if (!updateInfo.downloadUrl) {
-      window.location.reload();
+  const isBusy = dlState.state === 'downloading' || dlState.state === 'applying';
+  const hasNativeOta =
+    typeof window !== 'undefined' &&
+    typeof window.PalucagadaAndroid?.applyOtaUpdate === 'function' &&
+    Boolean(updateInfo.otaManifestUrl);
+
+  const handleUpdate = () => {
+    if (isBusy) return;
+
+    // 1. TRUE IN-APP OTA UPDATE (di dalam aplikasi, 0% -> 100%, langsung masuk versi baru tanpa GitHub/uninstall!)
+    if (hasNativeOta) {
+      setDlState({ state: 'downloading', percent: 2, message: 'Memulai pembaruan aplikasi...' });
+      window.PalucagadaAndroid.applyOtaUpdate(updateInfo.otaManifestUrl);
       return;
     }
-    if (typeof window.PalucagadaAndroid?.openExternalUrl === 'function') {
+
+    // 2. Fallback APK lama yang belum memiliki mesin OTA
+    if (updateInfo.downloadUrl && typeof window.PalucagadaAndroid?.openExternalUrl === 'function') {
       window.PalucagadaAndroid.openExternalUrl(updateInfo.downloadUrl);
-    } else {
-      window.open(updateInfo.downloadUrl, '_blank', 'noopener,noreferrer');
+      return;
     }
+
+    // 3. Mode Web / PWA → langsung muat ulang versi terbaru
+    window.location.reload();
   };
 
   // Mode 1: WAJIB UPDATE (kunci penuh layar sampai pengguna memperbarui aplikasi)
@@ -107,9 +134,8 @@ export default function UpdateGateModal() {
           </h2>
 
           <p className="text-[13px] sm:text-[14px] text-secondary mt-2 leading-relaxed">
-            Versi terpasang (<b className="text-ink font-mono">v{CURRENT_VERSION}</b>) perlu diperbarui ke{' '}
-            <b className="text-gold-light font-mono">v{updateInfo.latest}</b>. Cukup unduh &amp; ketuk{' '}
-            <b className="text-ink">Perbarui</b> tanpa perlu uninstall.
+            Versi saat ini (<b className="text-ink font-mono">v{CURRENT_VERSION}</b>) akan diperbarui ke{' '}
+            <b className="text-gold-light font-mono">v{updateInfo.latest}</b> langsung di dalam aplikasi — begitu 100%, otomatis siap dipakai!
           </p>
 
           {updateInfo.notes && (
@@ -121,21 +147,64 @@ export default function UpdateGateModal() {
             </div>
           )}
 
+          {/* Progress Bar Update Langsung In-App (0% -> 100%) */}
+          {dlState.state !== 'idle' && (
+            <div className="mt-4 p-3.5 rounded-2xl bg-obsidian/80 border border-gold/30 text-left space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                <span
+                  className={
+                    dlState.state === 'error'
+                      ? 'text-danger font-medium'
+                      : dlState.state === 'applying'
+                      ? 'text-emerald-300 font-semibold flex items-center gap-1.5'
+                      : 'text-gold-light font-semibold'
+                  }
+                >
+                  {dlState.state === 'applying' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                  <span>{dlState.message}</span>
+                </span>
+                {isBusy && (
+                  <span className="font-mono font-bold text-ink shrink-0">{dlState.percent}%</span>
+                )}
+              </div>
+              {isBusy && (
+                <div className="w-full h-2.5 rounded-full bg-surface overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-gold-deep via-gold to-gold-light transition-all duration-200"
+                    style={{ width: `${Math.max(4, dlState.percent)}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="mt-5 space-y-2.5">
             <button
               type="button"
-              onClick={handleDownload}
-              className="w-full h-12.5 rounded-2xl lux-btn-gold text-[14.5px] flex items-center justify-center gap-2"
+              disabled={isBusy}
+              onClick={handleUpdate}
+              className="w-full h-12.5 rounded-2xl lux-btn-gold text-[14.5px] flex items-center justify-center gap-2 disabled:opacity-70"
             >
-              <Download className="w-4.5 h-4.5" />
-              <span>
-                {updateInfo.downloadUrl ? 'Download & Update Sekarang' : 'Perbarui Aplikasi Sekarang'}
-              </span>
+              {isBusy ? (
+                <>
+                  <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                  <span>
+                    {dlState.state === 'applying'
+                      ? 'Menerapkan Versi Baru (100%)...'
+                      : `Memperbarui (${dlState.percent}%)...`}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-4.5 h-4.5" />
+                  <span>Update Sekarang</span>
+                </>
+              )}
             </button>
 
             <button
               type="button"
-              disabled={checking}
+              disabled={checking || isBusy}
               onClick={() => checkVersion(true)}
               className="w-full h-11 rounded-2xl lux-btn-secondary text-[13px] font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
             >
@@ -163,27 +232,36 @@ export default function UpdateGateModal() {
               Update v{updateInfo.latest} Tersedia
             </div>
             <div className="text-[11px] text-secondary truncate">
-              {updateInfo.notes || 'Perbaikan bug & peningkatan performa'}
+              {isBusy
+                ? `Memperbarui (${dlState.percent}%)...`
+                : updateInfo.notes || 'Perbaikan bug & peningkatan performa'}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={handleDownload}
-            className="h-8.5 px-3 rounded-xl lux-btn-gold text-[11.5px] flex items-center gap-1"
+            disabled={isBusy}
+            onClick={handleUpdate}
+            className="h-8.5 px-3 rounded-xl lux-btn-gold text-[11.5px] flex items-center gap-1 disabled:opacity-60"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Update</span>
+            {isBusy ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            <span>{isBusy ? `${dlState.percent}%` : 'Update'}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setDismissedOptional(true)}
-            aria-label="Tutup info update"
-            className="w-8 h-8 rounded-xl lux-btn-secondary flex items-center justify-center text-secondary hover:text-ink"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          {!isBusy && (
+            <button
+              type="button"
+              onClick={() => setDismissedOptional(true)}
+              aria-label="Tutup info update"
+              className="w-8 h-8 rounded-xl lux-btn-secondary flex items-center justify-center text-secondary hover:text-ink"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
     </div>

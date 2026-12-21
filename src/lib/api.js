@@ -4,7 +4,17 @@ const SYNC_CHANNEL_NAME = 'cees-sync';
 const SYNC_EVENT_NAME = 'cees:data-changed';
 export const UNAUTHORIZED_EVENT_NAME = 'cees:unauthorized';
 
-const API_BASE_URL = String(import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const CLOUDFLARE_API_ORIGIN = 'https://palucagada-gadget.palucagada-gadget.workers.dev';
+const IS_CAPACITOR_RUNTIME =
+  typeof window !== 'undefined' &&
+  (Boolean(window.PalucagadaAndroid) ||
+    Boolean(window.Capacitor?.isNativePlatform?.()) ||
+    (window.location?.protocol === 'https:' && window.location?.hostname === 'localhost'));
+const API_BASE_URL = String(
+  import.meta.env.VITE_API_BASE_URL || (IS_CAPACITOR_RUNTIME ? CLOUDFLARE_API_ORIGIN : '')
+)
+  .trim()
+  .replace(/\/+$/, '');
 const IS_NATIVE_APK = Boolean(API_BASE_URL);
 const APK_TOKEN_KEY = 'palucagada_apk_session_token';
 
