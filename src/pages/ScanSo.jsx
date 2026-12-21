@@ -17,6 +17,7 @@ import { parseQrPayload } from '../lib/luhn';
 import { playSuccessBeep, playErrorBeep } from '../lib/sound';
 import { apiRequest, notifyDataChanged } from '../lib/api';
 import { getCache, setCache } from '../lib/cache';
+import { registerBackHandler } from '../lib/backHandler';
 import {
   normalizeKode,
   formatBh,
@@ -88,6 +89,14 @@ export default function ScanSo({ user, onBack }) {
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!confirmFinishModal) return undefined;
+    return registerBackHandler(() => {
+      if (!savingRef.current) setConfirmFinishModal(false);
+      return true;
+    });
+  }, [confirmFinishModal]);
 
   const fetchLatestRemainingUnits = useCallback(async () => {
     const { data, error } = await apiRequest('/api/units', { query: { scope: 'so' } });

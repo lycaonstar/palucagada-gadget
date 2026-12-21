@@ -339,11 +339,21 @@ export default function Aktivitas({ user, onBack }) {
         .join(',')
     );
     const csvContent = `\uFEFF${[header, ...lines].join('\r\n')}`;
+    const filename = `palucagada-stok-${todayWIB}.csv`;
+    if (typeof window.PalucagadaAndroid?.saveCsvFile === 'function') {
+      const result = String(window.PalucagadaAndroid.saveCsvFile(filename, csvContent) || '');
+      if (result.startsWith('OK:')) {
+        setActionSuccess(`Backup CSV (${rows.length} unit) tersimpan di ${result.slice(3)}.`);
+      } else {
+        setActionError(result.replace(/^ERR:/, '') || 'Gagal menyimpan CSV ke folder Downloads.');
+      }
+      return;
+    }
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `palucagada-stok-${todayWIB}.csv`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

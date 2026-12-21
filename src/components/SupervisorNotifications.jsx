@@ -20,6 +20,7 @@ import {
   UserCog,
 } from 'lucide-react';
 import { apiRequest, notifyDataChanged } from '../lib/api';
+import { registerBackHandler } from '../lib/backHandler';
 import { useRealtimeSync } from '../hooks/useRealtimeSync';
 
 const SupervisorNotifContext = createContext(null);
@@ -175,7 +176,14 @@ export function SupervisorNotifProvider({ user, children }) {
       if (e.key === 'Escape') closeModal();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const unregisterBack = registerBackHandler(() => {
+      closeModal();
+      return true;
+    });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      unregisterBack();
+    };
   }, [open, closeModal]);
 
   const handleApprove = async (requestId) => {
@@ -551,11 +559,11 @@ export function SupervisorBellButton({ className = '' }) {
       onClick={openModal}
       aria-label="Notifikasi & Persetujuan Supervisor"
       title="Notifikasi & Persetujuan OTP Supervisor"
-      className={`relative h-9 w-9 sm:h-10.5 sm:w-10.5 rounded-xl lux-btn-secondary flex items-center justify-center shrink-0 ${
+      className={`relative h-8 w-8 sm:h-10.5 sm:w-10.5 rounded-xl lux-btn-secondary flex items-center justify-center shrink-0 ${
         pendingOtpCount > 0 ? 'border-gold/60' : ''
       } ${className}`}
     >
-      <Bell className={`w-4 h-4 sm:w-4.5 sm:h-4.5 ${pendingOtpCount > 0 ? 'text-gold-light' : 'text-ink'}`} />
+      <Bell className={`w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 ${pendingOtpCount > 0 ? 'text-gold-light' : 'text-ink'}`} />
       {pendingOtpCount > 0 ? (
         <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center border border-obsidian shadow-md">
           {pendingOtpCount > 9 ? '9+' : pendingOtpCount}

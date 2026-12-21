@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Ban, Loader2, Pencil, ShieldCheck, X } from 'lucide-react';
+import { registerBackHandler } from '../lib/backHandler';
 
 const VOID_REASON_PRESETS = [
   'Stiker QR rusak / cetak ulang',
@@ -27,6 +29,14 @@ export function StatusReasonModal({
   onClose,
   onSubmit,
 }) {
+  useEffect(() => {
+    if (!modal) return undefined;
+    return registerBackHandler(() => {
+      if (!saving) onClose?.();
+      return true;
+    });
+  }, [modal, saving, onClose]);
+
   if (!modal) return null;
   const isVoid = modal.newStatus === 'void';
   const presets = isVoid ? VOID_REASON_PRESETS : STATUS_CHANGE_PRESETS;
@@ -142,6 +152,14 @@ export function EditUnitModal({
   onClose,
   onSubmit,
 }) {
+  useEffect(() => {
+    if (!unit) return undefined;
+    return registerBackHandler(() => {
+      if (!saving) onClose?.();
+      return true;
+    });
+  }, [unit, saving, onClose]);
+
   if (!unit) return null;
 
   const fieldCls =

@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { UNAUTHORIZED_EVENT_NAME, authApi } from './lib/api';
+import { consumeBackHandler } from './lib/backHandler';
 import { SupervisorNotifProvider } from './components/SupervisorNotifications';
 import UpdateGateModal from './components/UpdateGateModal';
 import Login from './pages/Login';
@@ -73,14 +74,22 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [page, setPage] = useState('dashboard');
+  const [exitHintVisible, setExitHintVisible] = useState(false);
 
   const initializingRef = useRef(true);
   const hasUserRef = useRef(false);
+  const pageRef = useRef('dashboard');
   const inAppBackRef = useRef(false);
+  const lastBackPressRef = useRef(0);
+  const exitHintTimerRef = useRef(null);
 
   useEffect(() => {
     hasUserRef.current = Boolean(user);
   }, [user]);
+
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
 
   // Preload seluruh modul halaman di background setelah login agar pindah menu instan (0ms)
   useEffect(() => {
@@ -205,13 +214,20 @@ export default function App() {
     };
   }, []);
 
-  // Tombol Back HP: sub-menu -> dashboard -> auto-logout ke login
+  // Tombol Back Browser (non-APK): sub-menu -> dashboard (tidak auto-logout saat salah tekan)
   useEffect(() => {
-    const handlePopState = async (event) => {
+    const handlePopState = (event) => {
       const targetPage = event.state?.page;
 
+      if (consumeBackHandler()) {
+        if (hasUserRef.current) {
+          window.history.pushState({ page: pageRef.current }, '');
+        }
+        return;
+      }
+
       if (targetPage === 'login_guard' || targetPage === 'login') {
-        if (inAppBackRef.current && hasUserRef.current) {
+        if (hasUserRef.current) {
           inAppBackRef.current = false;
           setPage('dashboard');
           try {
@@ -221,26 +237,6 @@ export default function App() {
           }
           window.scrollTo(0, 0);
           window.history.pushState({ page: 'dashboard' }, '');
-          return;
-        }
-        inAppBackRef.current = false;
-        try {
-          if (hasUserRef.current) {
-            await authApi.logout();
-          }
-        } catch {
-          // Abaikan error jaringan saat logout
-        } finally {
-          hasUserRef.current = false;
-          setUser(null);
-          setPage('dashboard');
-          try {
-            sessionStorage.removeItem(TAB_SESSION_KEY);
-            localStorage.removeItem('cees_last_page');
-          } catch {
-            // Abaikan error storage
-          }
-          window.history.replaceState({ page: 'login' }, '');
         }
         return;
       }
@@ -267,41 +263,54 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Pull-to-refresh mobile (hanya non-login & non-print)
+  // Tombol Back Native Android (APK): tutup modal → balik Dashboard → tekan 2x untuk keluar
   useEffect(() => {
-    if (loadingAuth || !user) return; // Nonaktif di login & loading
-
-    let startY = 0;
-    let isPulling = false;
-
-    const handleTouchStart = (e) => {
-      if (window.scrollY === 0) {
-        startY = e.touches[0].clientY;
-        isPulling = true;
+    const handleAndroidBack = () => {
+      // 1. Jika ada modal / popup / tab Buat Akun terbuka → tutup duluan
+      if (consumeBackHandler()) {
+        return;
       }
+
+      // 2. Jika sedang di sub-halaman → kembali ke Dashboard (TIDAK keluar aplikasi)
+      if (hasUserRef.current && pageRef.current !== 'dashboard') {
+        try {
+          localStorage.setItem('cees_last_page', 'dashboard');
+        } catch {
+          // Abaikan error storage
+        }
+        inAppBackRef.current = false;
+        setPage('dashboard');
+        window.scrollTo(0, 0);
+        window.history.replaceState({ page: 'dashboard' }, '');
+        return;
+      }
+
+      // 3. Sudah di Dashboard atau Login → wajib tekan 2x dalam 2.2 detik untuk keluar aplikasi
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2200) {
+        lastBackPressRef.current = 0;
+        setExitHintVisible(false);
+        if (exitHintTimerRef.current) clearTimeout(exitHintTimerRef.current);
+        if (typeof window.PalucagadaAndroid?.exitApp === 'function') {
+          window.PalucagadaAndroid.exitApp();
+        }
+        return;
+      }
+
+      lastBackPressRef.current = now;
+      setExitHintVisible(true);
+      if (exitHintTimerRef.current) clearTimeout(exitHintTimerRef.current);
+      exitHintTimerRef.current = setTimeout(() => {
+        setExitHintVisible(false);
+      }, 2200);
     };
 
-    const handleTouchMove = (e) => {
-      if (!isPulling) return;
-      const deltaY = e.touches[0].clientY - startY;
-      if (deltaY > 80) { // Threshold 80px
-        isPulling = false;
-        window.location.reload(); // Native reload, lastPage logic di mount akan restore
-      }
-    };
-
-    const handleTouchEnd = () => { isPulling = false; };
-
-    document.addEventListener('touchstart', handleTouchStart, { passive: true });
-    document.addEventListener('touchmove', handleTouchMove, { passive: true });
-    document.addEventListener('touchend', handleTouchEnd, { passive: true });
-
+    window.addEventListener('android:back-pressed', handleAndroidBack);
     return () => {
-      document.removeEventListener('touchstart', handleTouchStart);
-      document.removeEventListener('touchmove', handleTouchMove);
-      document.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('android:back-pressed', handleAndroidBack);
+      if (exitHintTimerRef.current) clearTimeout(exitHintTimerRef.current);
     };
-  }, [loadingAuth, user]);
+  }, []);
 
   const handleLoginSuccess = (loggedInUser) => {
     hasUserRef.current = Boolean(loggedInUser);
@@ -437,6 +446,16 @@ export default function App() {
           </SupervisorNotifProvider>
         </PageErrorBoundary>
       </div>
+
+      {exitHintVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[110] px-4 py-2.5 rounded-full bg-obsidian/95 border border-gold/45 text-ink text-[12.5px] font-semibold shadow-2xl whitespace-nowrap backdrop-blur-md"
+        >
+          Tekan kembali sekali lagi untuk keluar aplikasi
+        </div>
+      )}
     </div>
   );
 }

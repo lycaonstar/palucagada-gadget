@@ -72,16 +72,26 @@ jobs:
           "
 
       - name: Build Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Prepare APK artifacts
-        run: |
-          mkdir -p release-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/PALUCAGADA-GADGET-${{ steps.meta.outputs.tag }}.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/PALUCAGADA-GADGET-latest.apk"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-keystore.jks
+            export ANDROID_KEYSTORE_PATH="$(pwd)/app/release-keystore.jks"
+            ./gradlew assembleRelease
+            APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          else
+            ./gradlew assembleDebug
+            APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+          fi
+          mkdir -p ../release-apk
+          cp "$APK_SRC" "../release-apk/PALUCAGADA-GADGET-${{ steps.meta.outputs.tag }}.apk"
+          cp "$APK_SRC" "../release-apk/PALUCAGADA-GADGET-latest.apk"
 
       - name: Upload APK build artifact
         uses: actions/upload-artifact@v4

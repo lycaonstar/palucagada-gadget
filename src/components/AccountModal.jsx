@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { authApi, notifyDataChanged } from '../lib/api';
+import { registerBackHandler } from '../lib/backHandler';
 import UserManagementPanel from './UserManagementPanel';
 
 export default function AccountModal({ user, onClose, onUserUpdated }) {
@@ -43,7 +44,14 @@ export default function AccountModal({ user, onClose, onUserUpdated }) {
       if (e.key === 'Escape') onClose?.();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const unregisterBack = registerBackHandler(() => {
+      onClose?.();
+      return true;
+    });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      unregisterBack();
+    };
   }, [onClose]);
 
   const loadChangeRequest = useCallback(async () => {

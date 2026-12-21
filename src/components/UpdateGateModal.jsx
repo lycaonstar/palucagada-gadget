@@ -74,7 +74,11 @@ export default function UpdateGateModal() {
 
   const handleDownload = () => {
     if (updateInfo.downloadUrl) {
-      window.open(updateInfo.downloadUrl, '_blank', 'noopener,noreferrer');
+      if (typeof window.PalucagadaAndroid?.openExternalUrl === 'function') {
+        window.PalucagadaAndroid.openExternalUrl(updateInfo.downloadUrl);
+      } else {
+        window.open(updateInfo.downloadUrl, '_blank', 'noopener,noreferrer');
+      }
     } else {
       window.location.reload();
     }

@@ -15,7 +15,9 @@ import {
 import { apiRequest } from '../lib/api';
 import { getCache, setCache } from '../lib/cache';
 import { useRealtimeSync } from '../hooks/useRealtimeSync';
+import { registerBackHandler } from '../lib/backHandler';
 import AccountModal from '../components/AccountModal';
+import RefreshButton from '../components/RefreshButton';
 import UserManagementPanel from '../components/UserManagementPanel';
 import { SupervisorBellButton } from '../components/SupervisorNotifications';
 
@@ -102,6 +104,15 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
 
   useRealtimeSync(['units'], loadStats);
 
+  // Tombol Back Android di tab Buat Akun → kembali ke tab Menu Operasional
+  useEffect(() => {
+    if (activeTab !== 'buat_akun') return undefined;
+    return registerBackHandler(() => {
+      setDashboardTab('menu');
+      return true;
+    });
+  }, [activeTab]);
+
   const handleLogout = async () => {
     if (logoutLockRef.current) return;
     logoutLockRef.current = true;
@@ -132,15 +143,15 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
       } w-full bg-transparent flex flex-col justify-between pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:pt-0 md:pb-0`}
     >
       <header className="lux-header shrink-0 sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 md:px-8 h-15 md:h-[76px] flex items-center justify-between gap-2 md:gap-4">
-          <div className="flex items-center gap-2.5 md:gap-3.5 min-w-0">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-4 md:px-8 h-15 md:h-[76px] flex items-center justify-between gap-2 md:gap-4">
+          <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3.5 min-w-0">
             <img
               src="/logo-palucagada-icon.png"
               alt="PALUCAGADA GADGET"
-              className="h-9 w-9 md:h-11 md:w-11 rounded-xl border border-gold/40 object-cover shrink-0 shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+              className="h-8 w-8 sm:h-9 sm:w-9 md:h-11 md:w-11 rounded-xl border border-gold/40 object-cover shrink-0 shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
             />
             <div className="min-w-0">
-              <h1 className="font-display text-[13.5px] sm:text-[16px] md:text-[18px] font-bold tracking-[0.07em] lux-gold-text truncate leading-tight">
+              <h1 className="font-display text-[12.5px] sm:text-[16px] md:text-[18px] font-bold tracking-[0.04em] sm:tracking-[0.07em] lux-gold-text truncate leading-tight">
                 PALUCAGADA GADGET
               </h1>
               <p className="text-[11px] md:text-[12.5px] text-secondary truncate">
@@ -150,13 +161,14 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 md:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2.5 shrink-0">
             <SupervisorBellButton />
+            <RefreshButton onRefresh={loadStats} />
 
             <button
               type="button"
               onClick={() => setAccountOpen(true)}
-              className="w-9 h-9 px-0 justify-center sm:w-auto sm:h-10.5 sm:px-4 rounded-xl lux-btn-secondary text-[12px] md:text-[13.5px] font-semibold flex items-center gap-1.5 shrink-0"
+              className="w-8 h-8 sm:w-auto sm:h-10.5 px-0 sm:px-4 justify-center rounded-xl lux-btn-secondary text-[12px] md:text-[13.5px] font-semibold flex items-center gap-1.5 shrink-0"
               aria-label="Pengaturan Akun & Password"
             >
               <KeyRound className="w-3.5 h-3.5 md:w-4 md:h-4 text-gold-light" />
@@ -168,7 +180,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
               disabled={loggingOut}
               onClick={handleLogout}
               aria-label="Keluar"
-              className="w-9 h-9 px-0 justify-center sm:w-auto sm:h-10.5 sm:px-4.5 rounded-xl lux-btn-secondary text-[12.5px] md:text-[14px] font-semibold flex items-center gap-1.5 md:gap-2 shrink-0 disabled:opacity-50"
+              className="w-8 h-8 sm:w-auto sm:h-10.5 px-0 sm:px-4.5 justify-center rounded-xl lux-btn-secondary text-[12.5px] md:text-[14px] font-semibold flex items-center gap-1.5 md:gap-2 shrink-0 disabled:opacity-50"
             >
               <LogOut className="w-3.5 h-3.5 md:w-4 md:h-4 text-gold-light" />
               <span className="hidden sm:inline">Keluar</span>
@@ -285,7 +297,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
 
       <footer className="py-2 md:py-5 px-4 text-center shrink-0">
         <span className="md:inline-block md:px-5 md:py-1.5 md:rounded-full md:bg-card/80 md:border md:border-gold/20 md:backdrop-blur-md text-[10.5px] md:text-[11.5px] text-secondary font-medium tracking-wide">
-          <span className="text-gold-light font-semibold">PALUCAGADA GADGET</span> · Apa Lu Cari Gua Ada · Sistem Inventori &amp; SO
+          <span className="text-gold-light font-semibold">PALUCAGADA GADGET</span> · Sistem Inventori &amp; SO · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.1'}
         </span>
       </footer>
 

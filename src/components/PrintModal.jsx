@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { X, Printer } from 'lucide-react';
 import { buildQrPayload } from '../lib/luhn';
+import { registerBackHandler } from '../lib/backHandler';
 
 function getSingleLineFontSize(text, basePx = 9.8) {
   const len = String(text || '').length;
@@ -177,7 +178,14 @@ export default function PrintModal({ units, onClose, onPrint }) {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const unregisterBack = registerBackHandler(() => {
+      if (typeof onClose === 'function') onClose();
+      return true;
+    });
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      unregisterBack();
+    };
   }, [hasUnits, onClose]);
 
   if (!hasUnits) return null;
@@ -192,7 +200,11 @@ export default function PrintModal({ units, onClose, onPrint }) {
       });
     }
 
-    window.print();
+    if (typeof window.PalucagadaAndroid?.printDocument === 'function') {
+      window.PalucagadaAndroid.printDocument(`PALUCAGADA-QR-${units.length}-Unit`);
+    } else {
+      window.print();
+    }
 
     if (printTimerRef.current) {
       clearTimeout(printTimerRef.current);

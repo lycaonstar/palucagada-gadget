@@ -70,9 +70,7 @@ export default function Header({ title, subtitle, badge, showLogo = true, onBack
             </div>
           )}
           <SupervisorBellButton />
-          <div className="hidden sm:block">
-            <RefreshButton onRefresh={() => window.location.reload()} />
-          </div>
+          <RefreshButton />
           {showLogo && (
             <img
               src="/logo-palucagada-icon.png"
