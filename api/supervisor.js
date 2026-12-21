@@ -198,13 +198,47 @@ export default async function handler(req, res) {
         return sendJson(res, 200, { users: rows });
       }
 
-      if (scope === 'export_csv') {
+      if (scope === 'export_csv_dates') {
         const { rows } = await query(
-          `SELECT kode, type, warna, garansi, ex, bh, imei, status, created_by, masuk_by, terjual_by, terjual_at, created_at, catatan
+          `SELECT tanggal, COUNT(DISTINCT id)::int AS total
+           FROM (
+             SELECT id, TO_CHAR((created_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS tanggal FROM units
+             UNION
+             SELECT id, TO_CHAR((updated_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS tanggal FROM units
+             UNION
+             SELECT id, TO_CHAR((terjual_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') AS tanggal FROM units WHERE terjual_at IS NOT NULL
+           ) d
+           GROUP BY tanggal
+           ORDER BY tanggal DESC
+           LIMIT 90`
+        );
+        return sendJson(res, 200, { dates: rows });
+      }
+
+      if (scope === 'export_csv') {
+        const dateParam = String(params.get('date') || '').trim();
+        if (dateParam) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+            return sendJson(res, 400, { error: 'Format tanggal tidak valid (gunakan YYYY-MM-DD).' });
+          }
+          const { rows } = await query(
+            `SELECT kode, type, warna, garansi, ex, bh, imei, status, created_by, masuk_by, terjual_by, terjual_at, created_at, updated_at, catatan
+             FROM units
+             WHERE (created_at AT TIME ZONE 'Asia/Jakarta')::date = $1::date
+                OR (updated_at AT TIME ZONE 'Asia/Jakarta')::date = $1::date
+                OR (terjual_at IS NOT NULL AND (terjual_at AT TIME ZONE 'Asia/Jakarta')::date = $1::date)
+             ORDER BY updated_at DESC, id DESC`,
+            [dateParam]
+          );
+          return sendJson(res, 200, { rows, date: dateParam });
+        }
+
+        const { rows } = await query(
+          `SELECT kode, type, warna, garansi, ex, bh, imei, status, created_by, masuk_by, terjual_by, terjual_at, created_at, updated_at, catatan
            FROM units
            ORDER BY created_at DESC, id DESC`
         );
-        return sendJson(res, 200, { rows });
+        return sendJson(res, 200, { rows, date: null });
       }
 
       const rawLimit = parseInt(params.get('limit') || '150', 10);

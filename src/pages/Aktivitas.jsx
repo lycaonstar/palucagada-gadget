@@ -23,6 +23,7 @@ import {
 import Header from '../components/Header';
 import PrintModal from '../components/PrintModal';
 import LuxSelect from '../components/LuxSelect';
+import BackupCsvModal from '../components/BackupCsvModal';
 import { EditUnitModal, StatusReasonModal } from '../components/SupervisorModals';
 import { apiRequest, notifyDataChanged } from '../lib/api';
 import { getCache, setCache } from '../lib/cache';
@@ -86,6 +87,7 @@ export default function Aktivitas({ user, onBack }) {
   const [hasMoreAudit, setHasMoreAudit] = useState(() => Boolean(cachedInit?.hasMoreAudit));
   const [loadingMore, setLoadingMore] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [confirmPrune, setConfirmPrune] = useState(false);
   const [pruning, setPruning] = useState(false);
   const [actionSuccess, setActionSuccess] = useState('');
@@ -286,19 +288,27 @@ export default function Aktivitas({ user, onBack }) {
     setLoadingMore(false);
   };
 
-  const handleExportCsv = async () => {
+  const handleExportCsv = async (targetDate = '') => {
     if (!isSupervisor || exportingCsv) return;
     setExportingCsv(true);
     setActionError('');
     setActionSuccess('');
+    const cleanDate = String(targetDate || '').trim();
     const { data, error } = await apiRequest('/api/supervisor', {
-      query: { scope: 'export_csv' },
+      query: {
+        scope: 'export_csv',
+        ...(cleanDate ? { date: cleanDate } : {}),
+      },
     });
     setExportingCsv(false);
     if (error) {
       return setActionError(error.message || 'Gagal menyiapkan file backup CSV.');
     }
     const rows = Array.isArray(data?.rows) ? data.rows : [];
+    if (cleanDate && rows.length === 0) {
+      setCsvModalOpen(false);
+      return setActionError(`Tidak ada data unit atau pembaruan pada tanggal ${cleanDate}.`);
+    }
     const escapeCsv = (val) => {
       const s = String(val ?? '');
       return `"${s.replace(/"/g, '""')}"`;
@@ -317,6 +327,7 @@ export default function Aktivitas({ user, onBack }) {
       'TERJUAL OLEH',
       'TANGGAL TERJUAL',
       'TANGGAL INPUT',
+      'TANGGAL UPDATE',
       'CATATAN',
     ].join(',');
     const lines = rows.map((r) =>
@@ -334,17 +345,22 @@ export default function Aktivitas({ user, onBack }) {
         r.terjual_by,
         r.terjual_at ? formatTanggalWIB(r.terjual_at) : '',
         r.created_at ? formatTanggalWIB(r.created_at) : '',
+        r.updated_at ? formatTanggalWIB(r.updated_at) : '',
         r.catatan,
       ]
         .map(escapeCsv)
         .join(',')
     );
     const csvContent = `\uFEFF${[header, ...lines].join('\r\n')}`;
-    const filename = `palucagada-stok-${todayWIB}.csv`;
+    const filename = cleanDate
+      ? `palucagada-stok-${cleanDate}.csv`
+      : `palucagada-stok-semua-${todayWIB}.csv`;
+    const dateLabel = cleanDate ? ` tanggal ${cleanDate}` : ' (semua tanggal)';
+    setCsvModalOpen(false);
     if (typeof window.PalucagadaAndroid?.saveCsvFile === 'function') {
       const result = String(window.PalucagadaAndroid.saveCsvFile(filename, csvContent) || '');
       if (result.startsWith('OK:')) {
-        setActionSuccess(`Backup CSV (${rows.length} unit) tersimpan di ${result.slice(3)}.`);
+        setActionSuccess(`Backup CSV${dateLabel} (${rows.length} unit) tersimpan di ${result.slice(3)}.`);
       } else {
         setActionError(result.replace(/^ERR:/, '') || 'Gagal menyimpan CSV ke folder Downloads.');
       }
@@ -359,7 +375,7 @@ export default function Aktivitas({ user, onBack }) {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    setActionSuccess(`Backup CSV berhasil diunduh (${rows.length} unit).`);
+    setActionSuccess(`Backup CSV${dateLabel} berhasil diunduh (${rows.length} unit).`);
   };
 
   const handlePruneHistory = async () => {
@@ -803,7 +819,7 @@ export default function Aktivitas({ user, onBack }) {
     );
   };
 
-  const renderCollapsibleGroup = ({ keyId, icon: Icon, title, subtitle, items, expandedMap, setExpandedMap, renderItem, headerExtra = null }) => {
+  const renderCollapsibleGroup = ({ keyId, icon: Icon, title, subtitle, items, expandedMap, setExpandedMap, renderItem, headerExtra = null, headerRightExtra = null }) => {
     const isExpanded = isImeiSearchActive || !!expandedMap[keyId];
     const preview = isImeiSearchActive ? items : items.slice(0, PREVIEW_LIMIT);
     const extra = isImeiSearchActive ? [] : items.slice(PREVIEW_LIMIT);
@@ -831,10 +847,15 @@ export default function Aktivitas({ user, onBack }) {
                 <div className="text-[11px] sm:text-[12.5px] text-secondary">{subtitle}</div>
               </div>
             </div>
-            {hasMore && (
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-gold/25 text-[11px] sm:text-[12px] font-bold text-gold-light shrink-0">
-                <span>{isExpanded ? 'Tutup' : `+${extra.length}`}</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+            {(headerRightExtra || hasMore) && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {headerRightExtra}
+                {hasMore && (
+                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-gold/25 text-[11px] sm:text-[12px] font-bold text-gold-light shrink-0">
+                    <span>{isExpanded ? 'Tutup' : `+${extra.length}`}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -918,7 +939,7 @@ export default function Aktivitas({ user, onBack }) {
                 <button
                   type="button"
                   disabled={exportingCsv}
-                  onClick={handleExportCsv}
+                  onClick={() => setCsvModalOpen(true)}
                   className="h-9 px-3 rounded-xl lux-btn-secondary text-[11.5px] sm:text-[12.5px] font-semibold flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {exportingCsv ? (
@@ -1162,6 +1183,21 @@ export default function Aktivitas({ user, onBack }) {
                   expandedMap: expandedDates,
                   setExpandedMap: setExpandedDates,
                   renderItem: renderUnitRow,
+                  headerRightExtra: isSupervisor ? (
+                    <button
+                      type="button"
+                      disabled={exportingCsv}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleExportCsv(group.dateKey);
+                      }}
+                      title={`Backup CSV khusus tanggal ${group.dateKey}`}
+                      className="px-2.5 py-1 rounded-lg bg-gold/12 border border-gold/30 text-[11px] sm:text-[12px] font-semibold text-gold-light hover:bg-gold/22 flex items-center gap-1 shrink-0 disabled:opacity-50 transition"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>CSV</span>
+                    </button>
+                  ) : null,
                 })
               )
             )}
@@ -1405,6 +1441,13 @@ export default function Aktivitas({ user, onBack }) {
             onSubmit={handleConfirmEditUnit}
           />
           <PrintModal units={reprintUnits} onClose={() => setReprintUnits(null)} onPrint={handleConfirmReprint} />
+          <BackupCsvModal
+            open={csvModalOpen}
+            todayWIB={todayWIB}
+            exporting={exportingCsv}
+            onClose={() => setCsvModalOpen(false)}
+            onExportDate={handleExportCsv}
+          />
         </>
       )}
     </div>

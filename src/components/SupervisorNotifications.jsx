@@ -79,6 +79,7 @@ export function SupervisorNotifProvider({ user, children }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('otp');
   const [feedFilter, setFeedFilter] = useState('semua');
+  const [showCheckedHistory, setShowCheckedHistory] = useState(false);
   const [pendingOtpCount, setPendingOtpCount] = useState(0);
   const [latestActivityAt, setLatestActivityAt] = useState(null);
   const [lastSeenAt, setLastSeenAt] = useState(() => {
@@ -149,18 +150,23 @@ export function SupervisorNotifProvider({ user, children }) {
   );
 
   const markFeedSeen = useCallback(() => {
-    const ts = latestActivityAt || new Date().toISOString();
+    const latestFeedMs = feed[0]?.created_at ? new Date(feed[0].created_at).getTime() : 0;
+    const latestBadgeMs = latestActivityAt ? new Date(latestActivityAt).getTime() : 0;
+    const safeMs = Math.max(Date.now(), latestFeedMs || 0, latestBadgeMs || 0);
+    const ts = new Date(safeMs).toISOString();
     setLastSeenAt(ts);
+    setShowCheckedHistory(false);
     try {
       localStorage.setItem(seenStorageKey, ts);
     } catch {
       // Abaikan
     }
-  }, [latestActivityAt, seenStorageKey]);
+  }, [feed, latestActivityAt, seenStorageKey]);
 
   const openModal = useCallback(() => {
     if (!isSupervisor) return;
     setOpen(true);
+    setShowCheckedHistory(false);
     setTab(pendingOtpCount > 0 ? 'otp' : 'feed');
     loadNotifications();
   }, [isSupervisor, pendingOtpCount, loadNotifications]);
@@ -235,15 +241,35 @@ export function SupervisorNotifProvider({ user, children }) {
     }
   };
 
+  const lastSeenMs = useMemo(() => {
+    if (!lastSeenAt) return 0;
+    const ms = new Date(lastSeenAt).getTime();
+    return Number.isFinite(ms) ? ms : 0;
+  }, [lastSeenAt]);
+
+  const unreadFeed = useMemo(() => {
+    if (!lastSeenMs) return feed;
+    return feed.filter((item) => {
+      const ms = item?.created_at ? new Date(item.created_at).getTime() : 0;
+      return ms > lastSeenMs;
+    });
+  }, [feed, lastSeenMs]);
+
   const hasUnreadFeed = useMemo(() => {
+    if (unreadFeed.length > 0) return true;
     if (!latestActivityAt) return false;
-    if (!lastSeenAt) return true;
-    return new Date(latestActivityAt).getTime() > new Date(lastSeenAt).getTime();
-  }, [latestActivityAt, lastSeenAt]);
+    if (!lastSeenMs) return true;
+    return new Date(latestActivityAt).getTime() > lastSeenMs;
+  }, [unreadFeed.length, latestActivityAt, lastSeenMs]);
+
+  const activeFeedSource = showCheckedHistory ? feed : unreadFeed;
 
   const filteredFeed = useMemo(
-    () => (feedFilter === 'semua' ? feed : feed.filter((item) => item.category === feedFilter)),
-    [feed, feedFilter]
+    () =>
+      feedFilter === 'semua'
+        ? activeFeedSource
+        : activeFeedSource.filter((item) => item.category === feedFilter),
+    [activeFeedSource, feedFilter]
   );
 
   const ctxValue = useMemo(
@@ -316,18 +342,21 @@ export function SupervisorNotifProvider({ user, children }) {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setTab('feed');
-                  markFeedSeen();
-                }}
+                onClick={() => setTab('feed')}
                 className={`flex-1 h-9.5 rounded-lg text-[12px] sm:text-[13.5px] font-semibold flex items-center justify-center gap-1.5 transition ${
                   tab === 'feed' ? 'bg-gold text-gold-ink' : 'text-secondary hover:text-ink'
                 }`}
               >
                 <Bell className="w-3.5 h-3.5" />
                 <span>Perubahan Data</span>
-                {hasUnreadFeed && tab !== 'feed' && (
-                  <span className="w-2 h-2 rounded-full bg-gold-light" />
+                {unreadFeed.length > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                      tab === 'feed' ? 'bg-obsidian text-gold-light' : 'bg-gold/25 text-gold-light'
+                    }`}
+                  >
+                    {unreadFeed.length > 99 ? '99+' : unreadFeed.length}
+                  </span>
                 )}
               </button>
             </div>
@@ -493,18 +522,44 @@ export function SupervisorNotifProvider({ user, children }) {
                         </button>
                       ))}
                     </div>
-                    <button
-                      type="button"
-                      onClick={markFeedSeen}
-                      className="text-[11.5px] font-semibold text-gold-light hover:underline"
-                    >
-                      Tandai Sudah Dicek
-                    </button>
+                    <div className="flex items-center gap-3 shrink-0">
+                      {unreadFeed.length > 0 && !showCheckedHistory && (
+                        <button
+                          type="button"
+                          onClick={markFeedSeen}
+                          className="h-8 px-3 rounded-lg bg-gold/15 border border-gold/40 text-[11.5px] font-semibold text-gold-light hover:bg-gold/25 transition"
+                        >
+                          Tandai Sudah Dicek
+                        </button>
+                      )}
+                      {feed.length > unreadFeed.length && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCheckedHistory((prev) => !prev)}
+                          className="text-[11.5px] font-semibold text-secondary hover:text-gold-light transition"
+                        >
+                          {showCheckedHistory ? 'Tampilkan Belum Dicek' : 'Lihat Riwayat Lama'}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {filteredFeed.length === 0 ? (
-                    <div className="py-10 rounded-2xl border border-dashed border-border bg-obsidian/50 text-center text-[13px] text-secondary">
-                      Belum ada aktivitas pada kategori ini.
+                    <div className="py-10 rounded-2xl border border-dashed border-border bg-obsidian/50 text-center space-y-2 px-4">
+                      <div className="text-[13px] font-medium text-secondary">
+                        {!showCheckedHistory && unreadFeed.length === 0
+                          ? 'Semua perubahan data sudah dicek.'
+                          : 'Belum ada aktivitas pada kategori ini.'}
+                      </div>
+                      {!showCheckedHistory && feed.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCheckedHistory(true)}
+                          className="text-[12px] font-semibold text-gold-light hover:underline"
+                        >
+                          Lihat {feed.length} riwayat sebelumnya
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div className="border border-border rounded-2xl divide-y divide-border/80 bg-obsidian/55">
