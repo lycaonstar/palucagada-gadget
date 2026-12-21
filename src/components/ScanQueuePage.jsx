@@ -502,7 +502,7 @@ export default function ScanQueuePage({ user, onBack, config }) {
   );
 
   return (
-    <div className="min-h-[100dvh] bg-transparent flex flex-col pb-24 lg:pb-0">
+    <div className="min-h-[100dvh] bg-transparent flex flex-col pb-28 lg:pb-0">
       <Header
         title={title}
         subtitle={subtitle}

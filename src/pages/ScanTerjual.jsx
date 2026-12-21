@@ -17,7 +17,7 @@ const SCAN_TERJUAL_CONFIG = {
   cameraBadgeText: 'Kamera Aktif · Scan QR Unit Laku',
   cameraBadgeClass: 'text-sky-300',
   queueTitle: 'Daftar unit terjual',
-  queueHint: 'Status: Aktif → Terjual · Draft tersimpan otomatis hari ini (WIB)',
+  queueHint: 'Aktif → Terjual · Auto-save harian (WIB)',
   emptyText: 'Belum ada unit di-scan. Arahkan kamera ke QR dus atau ketik 6 digit IMEI.',
   itemBadgeText: 'Akan Terjual',
   itemBadgeClass: 'bg-sky-500/12 border-sky-400/30 text-sky-300',

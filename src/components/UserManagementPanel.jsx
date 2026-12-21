@@ -13,6 +13,7 @@ import {
   Check,
 } from 'lucide-react';
 import { apiRequest, notifyDataChanged } from '../lib/api';
+import LuxSelect from './LuxSelect';
 
 export default function UserManagementPanel({ currentUser, compact = false }) {
   const [users, setUsers] = useState([]);
@@ -279,14 +280,16 @@ export default function UserManagementPanel({ currentUser, compact = false }) {
             </div>
             <div>
               <label className="block text-[11.5px] font-semibold text-ink/90 mb-1">Hak Akses (Role)</label>
-              <select
+              <LuxSelect
                 value={newRole}
-                onChange={(e) => setNewRole(e.target.value)}
+                onChange={setNewRole}
+                title="Pilih Hak Akses (Role)"
+                options={[
+                  { value: 'karyawan', label: 'Karyawan', desc: 'Operasional harian (perlu OTP Supervisor untuk ubah akun)' },
+                  { value: 'supervisor', label: 'Supervisor', desc: 'Akses penuh: edit/void unit, kelola akun & persetujuan OTP' },
+                ]}
                 className="w-full h-10.5 px-3 rounded-xl lux-input text-[13.5px]"
-              >
-                <option value="karyawan">Karyawan</option>
-                <option value="supervisor">Supervisor</option>
-              </select>
+              />
             </div>
             <div>
               <label className="block text-[11.5px] font-semibold text-ink/90 mb-1">Password Awal *</label>

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Header from '../components/Header';
 import PrintModal from '../components/PrintModal';
+import LuxSelect from '../components/LuxSelect';
 import { IPHONE_MODELS, buildQrPayload, getColorsForModel, isValidIMEI } from '../lib/luhn';
 import { apiRequest, notifyDataChanged } from '../lib/api';
 import { getTodayDateWIB } from '../lib/scanUtils';
@@ -381,12 +382,16 @@ export default function CetakQr({ user, onBack }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
               <div>
                 <label className="block text-[13px] sm:text-[14px] font-semibold sm:font-medium text-ink mb-1">TYPE</label>
-                <select value={form.type} onChange={(e) => handleChange('type', e.target.value)} className={inputCls}>
-                  <option value="">Pilih tipe iPhone</option>
-                  {IPHONE_MODELS.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
+                <LuxSelect
+                  value={form.type}
+                  onChange={(val) => handleChange('type', val)}
+                  options={IPHONE_MODELS}
+                  placeholder="Pilih tipe iPhone"
+                  title="Pilih Tipe iPhone"
+                  searchable
+                  searchPlaceholder="Cari tipe (contoh: 15 Pro, 16)..."
+                  className={inputCls}
+                />
               </div>
 
               <div>
@@ -403,27 +408,31 @@ export default function CetakQr({ user, onBack }) {
 
               <div>
                 <label className="block text-[13px] sm:text-[14px] font-semibold sm:font-medium text-ink mb-1">WARNA</label>
-                <select
+                <LuxSelect
                   value={form.warna}
                   disabled={!form.type}
-                  onChange={(e) => handleChange('warna', e.target.value)}
+                  onChange={(val) => handleChange('warna', val)}
+                  options={availableColors}
+                  placeholder={form.type ? 'Pilih warna unit' : 'Pilih tipe iPhone dulu'}
+                  title="Pilih Warna Unit"
                   className={inputCls}
-                >
-                  <option value="">{form.type ? 'Pilih warna unit' : 'Pilih tipe iPhone dulu'}</option>
-                  {availableColors.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
                 <label className="block text-[13px] sm:text-[14px] font-semibold sm:font-medium text-ink mb-1">EX</label>
-                <select value={form.ex} onChange={(e) => handleChange('ex', e.target.value)} className={inputCls}>
-                  <option value="">Pilih EX</option>
-                  <option value="IBOX">IBOX</option>
-                  <option value="Beacukai">Beacukai</option>
-                  <option value="ALL">ALL</option>
-                </select>
+                <LuxSelect
+                  value={form.ex}
+                  onChange={(val) => handleChange('ex', val)}
+                  options={[
+                    { value: 'IBOX', label: 'IBOX', desc: 'Unit resmi eks iBox Indonesia' },
+                    { value: 'Beacukai', label: 'Beacukai', desc: 'Unit terdaftar IMEI Bea Cukai' },
+                    { value: 'ALL', label: 'ALL', desc: 'Semua kategori EX' },
+                  ]}
+                  placeholder="Pilih EX"
+                  title="Pilih Kategori EX"
+                  className={inputCls}
+                />
               </div>
 
               <div>

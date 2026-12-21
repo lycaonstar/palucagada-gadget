@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import Header from '../components/Header';
 import PrintModal from '../components/PrintModal';
+import LuxSelect from '../components/LuxSelect';
 import { EditUnitModal, StatusReasonModal } from '../components/SupervisorModals';
 import { apiRequest, notifyDataChanged } from '../lib/api';
 import { getCache, setCache } from '../lib/cache';
@@ -764,17 +765,19 @@ export default function Aktivitas({ user, onBack }) {
 
         {isSupervisor && (
           <div className="flex flex-wrap items-center gap-2 pt-1 sm:pt-0 shrink-0" onClick={(e) => e.stopPropagation()}>
-            <select
+            <LuxSelect
               value={u.status}
               disabled={isUpdating}
-              onChange={(e) => handleStatusChange(u.id, e.target.value)}
-              className="h-9.5 sm:h-10 px-3 rounded-xl lux-input text-[12.5px] sm:text-[13px] font-medium disabled:opacity-50"
-            >
-              <option value="dicetak">Dicetak</option>
-              <option value="aktif">Aktif</option>
-              <option value="terjual">Terjual</option>
-              <option value="void">Void</option>
-            </select>
+              onChange={(val) => handleStatusChange(u.id, val)}
+              title={`Ubah Status · ${u.kode || u.type}`}
+              options={[
+                { value: 'dicetak', label: 'Dicetak', desc: 'Label QR baru dicetak, belum masuk etalase' },
+                { value: 'aktif', label: 'Aktif', desc: 'Unit ada di stok fisik & masuk target SO' },
+                { value: 'terjual', label: 'Terjual', desc: 'Unit sudah laku terjual & keluar dari SO' },
+                { value: 'void', label: 'Void', desc: 'Batal / stiker rusak (wajib isi alasan)' },
+              ]}
+              className="h-9.5 sm:h-10 min-w-[104px] px-3 rounded-xl lux-input text-[12.5px] sm:text-[13px] font-medium disabled:opacity-50"
+            />
             <button
               type="button"
               disabled={isUpdating}
