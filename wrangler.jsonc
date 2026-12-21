@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "palucagada-gadget",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "CLOUDFLARE": "1",
+    "NODE_ENV": "production",
+    "APP_LATEST_VERSION": "1.0.0",
+    "APP_MIN_VERSION": "1.0.0",
+    "APP_UPDATE_URL": "",
+    "APP_UPDATE_NOTES": "Rilis perdana aplikasi PALUCAGADA GADGET."
+  }
+}

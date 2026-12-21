@@ -1,0 +1,12 @@
+{
+  "appId": "com.palucagada.gadget",
+  "appName": "PALUCAGADA GADGET",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0F1218"
+  }
+}

@@ -1,0 +1,106 @@
+name: Build Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag rilis (contoh: v1.0.0 — kosongkan untuk pakai versi di package.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read app version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="${{ github.event.inputs.release_tag }}"
+          if [ -z "$TAG" ]; then
+            if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+              TAG="${{ github.ref_name }}"
+            else
+              TAG="v${VERSION}"
+            fi
+          fi
+          CODE=$(node -e "const [a,b,c]='${VERSION}'.split('.').map(Number); console.log((a||1)*10000 + (b||0)*100 + (c||0));")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "code=${CODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Build web assets for Android APK
+        env:
+          VITE_API_BASE_URL: https://palucagada-gadget.palucagada-gadget.workers.dev
+        run: npm run build
+
+      - name: Sync Capacitor Android & apply version
+        run: |
+          npx cap sync android
+          node -e "
+            const fs = require('fs');
+            const p = 'android/app/build.gradle';
+            let g = fs.readFileSync(p, 'utf8');
+            g = g.replace(/versionCode\s+\d+/, 'versionCode ${{ steps.meta.outputs.code }}');
+            g = g.replace(/versionName\s+\"[^\"]+\"/, 'versionName \"${{ steps.meta.outputs.version }}\"');
+            fs.writeFileSync(p, g, 'utf8');
+          "
+
+      - name: Build Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare APK artifacts
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/PALUCAGADA-GADGET-${{ steps.meta.outputs.tag }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/PALUCAGADA-GADGET-latest.apk"
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PALUCAGADA-GADGET-${{ steps.meta.outputs.tag }}
+          path: release-apk/*.apk
+
+      - name: Publish GitHub Release with direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: PALUCAGADA GADGET ${{ steps.meta.outputs.tag }}
+          body: |
+            Aplikasi Android **PALUCAGADA GADGET** (${{ steps.meta.outputs.tag }}).
+
+            **Cara Install di HP Android:**
+            1. Tap file `PALUCAGADA-GADGET-${{ steps.meta.outputs.tag }}.apk` di bawah untuk mengunduh.
+            2. Buka file yang terunduh → izinkan *Install from unknown sources* jika diminta → klik **Install**.
+            3. Buka aplikasi **PALUCAGADA GADGET** dari layar utama HP.
+          files: |
+            release-apk/PALUCAGADA-GADGET-${{ steps.meta.outputs.tag }}.apk
+            release-apk/PALUCAGADA-GADGET-latest.apk

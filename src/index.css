@@ -1,0 +1,219 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #101319;
+  --color-card: #191E27;
+  --color-surface: #232A36;
+  --color-surface-hover: #2C3545;
+  --color-ink: #F2F4F8;
+  --color-secondary: #98A4B8;
+  --color-border: #2F3849;
+  --color-gold: #D8B45E;
+  --color-gold-light: #EBD08A;
+  --color-gold-deep: #B08733;
+  --color-gold-ink: #11141A;
+  --color-danger: #F87171;
+  --color-danger-bg: rgba(239, 68, 68, 0.14);
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Cinzel", Georgia, serif;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: dark;
+    background-color: #101319;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    color: #F2F4F8;
+    background-color: #101319;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background-color: rgba(216, 180, 94, 0.32);
+    color: #F8FAFC;
+  }
+}
+
+/* Luxury Obsidian Slate & Champagne Gold System */
+@layer components {
+  .lux-backdrop {
+    background:
+      radial-gradient(62% 52% at 86% 6%, rgba(216, 180, 94, 0.14) 0%, rgba(216, 180, 94, 0) 68%),
+      radial-gradient(55% 48% at 12% 88%, rgba(83, 90, 106, 0.24) 0%, rgba(33, 36, 41, 0) 70%),
+      radial-gradient(45% 38% at 48% 36%, rgba(66, 72, 84, 0.18) 0%, rgba(16, 19, 25, 0) 72%),
+      linear-gradient(155deg, #1A202B 0%, #12161E 48%, #0C0F14 100%);
+  }
+
+  .lux-header {
+    background: rgba(16, 19, 25, 0.86);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(216, 180, 94, 0.18);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.36);
+  }
+
+  .lux-card {
+    background: linear-gradient(180deg, rgba(29, 35, 46, 0.92) 0%, rgba(21, 26, 35, 0.92) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(216, 180, 94, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 16px 40px rgba(0, 0, 0, 0.38);
+  }
+
+  .lux-card-interactive {
+    background: linear-gradient(165deg, rgba(31, 38, 50, 0.94) 0%, rgba(20, 24, 32, 0.94) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(216, 180, 94, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 10px 28px rgba(0, 0, 0, 0.34);
+    transition: border-color 180ms ease, box-shadow 220ms ease, transform 180ms ease, background 180ms ease;
+  }
+
+  .lux-card-interactive:hover {
+    border-color: rgba(235, 208, 138, 0.55);
+    box-shadow:
+      inset 0 1px 0 rgba(235, 208, 138, 0.18),
+      0 18px 42px rgba(0, 0, 0, 0.52),
+      0 0 26px rgba(216, 180, 94, 0.14);
+  }
+
+  .lux-btn-gold {
+    background: linear-gradient(135deg, #F0D999 0%, #D8B45E 50%, #B08733 100%);
+    color: #11141A;
+    font-weight: 700;
+    border: 1px solid rgba(245, 223, 158, 0.45);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 250, 232, 0.6),
+      0 8px 22px rgba(176, 135, 51, 0.28);
+    transition: filter 160ms ease, box-shadow 180ms ease, transform 140ms ease, opacity 160ms ease;
+  }
+
+  .lux-btn-gold:hover:not(:disabled) {
+    filter: brightness(1.07);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 240, 0.72),
+      0 12px 28px rgba(216, 180, 94, 0.36);
+  }
+
+  .lux-btn-gold:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .lux-btn-secondary {
+    background: rgba(35, 42, 54, 0.92);
+    color: #F2F4F8;
+    border: 1px solid #2F3849;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 160ms ease, background-color 160ms ease, transform 140ms ease;
+  }
+
+  .lux-btn-secondary:hover:not(:disabled) {
+    background: rgba(44, 53, 69, 0.96);
+    border-color: rgba(216, 180, 94, 0.5);
+  }
+
+  .lux-btn-secondary:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .lux-input {
+    background-color: rgba(13, 16, 22, 0.9);
+    border: 1px solid #2F3849;
+    color: #F2F4F8;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  .lux-input::placeholder {
+    color: #6B7890;
+  }
+
+  .lux-input:hover:not(:disabled) {
+    border-color: rgba(152, 164, 184, 0.45);
+  }
+
+  .lux-input:focus {
+    outline: none;
+    border-color: #D8B45E;
+    background-color: rgba(16, 20, 27, 0.96);
+    box-shadow: 0 0 0 3px rgba(216, 180, 94, 0.16);
+  }
+
+  .lux-input:-webkit-autofill,
+  .lux-input:-webkit-autofill:hover,
+  .lux-input:-webkit-autofill:focus,
+  .lux-input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #0E1219 inset;
+    -webkit-text-fill-color: #F2F4F8;
+    caret-color: #EBD08A;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
+  .lux-gold-text {
+    background: linear-gradient(135deg, #F5DF9E 0%, #D8B45E 55%, #B8903D 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lux-gold-divider {
+    background: linear-gradient(90deg, rgba(216, 180, 94, 0) 0%, rgba(216, 180, 94, 0.55) 50%, rgba(216, 180, 94, 0) 100%);
+  }
+}
+
+/* Sembunyikan scrollbar horizontal pada tab/filter HP */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Cegah auto-zoom iOS Safari saat fokus ke input */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Kunci layar mati HANYA di HP saat kelas lock-screen aktif (Dashboard HP) */
+@media (max-width: 767px) {
+  html.lock-screen,
+  body.lock-screen,
+  html.lock-screen #root {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}

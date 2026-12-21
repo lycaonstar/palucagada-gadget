@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PALUCAGADA GADGET</string>
+    <string name="title_activity_main">PALUCAGADA GADGET</string>
+    <string name="package_name">com.palucagada.gadget</string>
+    <string name="custom_url_scheme">com.palucagada.gadget</string>
+</resources>
