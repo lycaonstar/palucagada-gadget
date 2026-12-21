@@ -96,15 +96,15 @@ export default function Login({ onLoginSuccess }) {
       </div>
 
       {/* KANAN (Desktop) / TENGAH (Mobile): Form Login */}
-      <div className="flex-1 flex flex-col items-center justify-center px-5 py-8 md:p-10 lg:p-16">
-        <div className="w-full max-w-[400px] md:max-w-[440px] rounded-[28px] lux-card px-6 py-7 sm:px-8 sm:py-9 md:px-10 md:py-10">
+      <div className="flex-1 flex flex-col items-center justify-center px-5 py-5 sm:py-8 md:p-10 lg:p-16 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="w-full max-w-[400px] md:max-w-[440px] rounded-[28px] lux-card px-6 py-6 sm:px-8 sm:py-9 md:px-10 md:py-10">
           {/* Header Logo Mobile */}
-          <div className="flex flex-col items-center text-center md:hidden mb-6">
-            <div className="p-1.5 rounded-[22px] bg-gradient-to-br from-gold/45 via-gold/15 to-white/10 shadow-[0_14px_36px_rgba(0,0,0,0.55),0_0_24px_rgba(216,180,94,0.18)] mb-4">
+          <div className="flex flex-col items-center text-center md:hidden mb-5">
+            <div className="p-1.5 rounded-[20px] bg-gradient-to-br from-gold/45 via-gold/15 to-white/10 shadow-[0_14px_36px_rgba(0,0,0,0.55),0_0_24px_rgba(216,180,94,0.18)] mb-3.5">
               <img
                 src="/logo-palucagada.png"
                 alt="PALUCAGADA GADGET"
-                className="w-28 h-28 rounded-[17px] object-cover block"
+                className="w-24 h-24 rounded-[15px] object-cover block"
               />
             </div>
             <h1 className="font-display text-[20px] font-bold tracking-[0.08em] lux-gold-text leading-tight">

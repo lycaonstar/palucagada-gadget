@@ -8,5 +8,11 @@
   "android": {
     "allowMixedContent": false,
     "backgroundColor": "#0F1218"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "native"
+    }
   }
 }

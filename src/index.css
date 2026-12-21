@@ -50,6 +50,11 @@
     touch-action: manipulation;
   }
 
+  select option {
+    background-color: #151A23;
+    color: #F2F4F8;
+  }
+
   ::selection {
     background-color: rgba(216, 180, 94, 0.32);
     color: #F8FAFC;

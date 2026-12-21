@@ -22,12 +22,54 @@ import UserManagementPanel from '../components/UserManagementPanel';
 import { SupervisorBellButton } from '../components/SupervisorNotifications';
 
 const MENUS = [
-  { id: 'cetak', title: 'Cetak QR code', desc: 'Input 7 data & cetak stiker QR', icon: QrCode },
-  { id: 'masuk', title: 'Scan barang masuk', desc: 'Aktivasi stok unit ke status Aktif', icon: ScanLine },
-  { id: 'terjual', title: 'Scan unit terjual', desc: 'Tandai laku & keluarkan dari SO', icon: ShoppingBag },
-  { id: 'so', title: 'Scan SO', desc: 'Audit fisik harian (Stock Opname)', icon: ClipboardCheck },
-  { id: 'aktivitas', title: 'Aktivitas & Laporan', desc: 'Riwayat unit, masuk, terjual & SO', icon: History },
-  { id: 'panduan', title: 'Panduan & SOP', desc: 'Alur harian, akses & setting printer', icon: BookOpen },
+  {
+    id: 'cetak',
+    title: 'Cetak QR code',
+    desc: 'Input 7 data & cetak stiker QR',
+    icon: QrCode,
+    glow: 'from-amber-400/22 via-gold/10 to-transparent',
+    iconBox: 'from-amber-400/28 via-gold/14 to-transparent border-gold/45 text-gold-light',
+  },
+  {
+    id: 'masuk',
+    title: 'Scan barang masuk',
+    desc: 'Aktivasi stok unit ke status Aktif',
+    icon: ScanLine,
+    glow: 'from-emerald-400/20 via-emerald-500/8 to-transparent',
+    iconBox: 'from-emerald-400/25 via-emerald-500/10 to-transparent border-emerald-400/40 text-emerald-300',
+  },
+  {
+    id: 'terjual',
+    title: 'Scan unit terjual',
+    desc: 'Tandai laku & keluarkan dari SO',
+    icon: ShoppingBag,
+    glow: 'from-sky-400/20 via-sky-500/8 to-transparent',
+    iconBox: 'from-sky-400/25 via-sky-500/10 to-transparent border-sky-400/40 text-sky-300',
+  },
+  {
+    id: 'so',
+    title: 'Scan SO',
+    desc: 'Audit fisik harian (Stock Opname)',
+    icon: ClipboardCheck,
+    glow: 'from-gold/24 via-amber-300/8 to-transparent',
+    iconBox: 'from-gold/30 via-gold/12 to-transparent border-gold/45 text-gold-light',
+  },
+  {
+    id: 'aktivitas',
+    title: 'Aktivitas & Laporan',
+    desc: 'Riwayat unit, masuk, terjual & SO',
+    icon: History,
+    glow: 'from-violet-400/18 via-gold/8 to-transparent',
+    iconBox: 'from-gold/25 via-white/8 to-transparent border-gold/38 text-gold-light',
+  },
+  {
+    id: 'panduan',
+    title: 'Panduan & SOP',
+    desc: 'Alur harian, akses & setting printer',
+    icon: BookOpen,
+    glow: 'from-slate-300/15 via-gold/8 to-transparent',
+    iconBox: 'from-slate-300/20 via-gold/10 to-transparent border-gold/35 text-gold-light',
+  },
 ];
 
 const renderStatValue = (value) =>
@@ -250,7 +292,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
               </div>
             </div>
 
-            <div className="flex-1 min-h-0 md:flex-none grid grid-cols-2 grid-rows-3 md:grid-cols-3 md:grid-rows-2 gap-2.5 md:gap-5">
+            <div className="flex-1 min-h-0 md:flex-none grid grid-cols-2 grid-rows-3 md:grid-cols-3 md:grid-rows-2 gap-3 md:gap-5">
               {MENUS.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -258,20 +300,29 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
                     key={item.id}
                     type="button"
                     onClick={() => onNavigate?.(item.id)}
-                    className="group text-left p-3 md:p-7 rounded-[20px] md:rounded-3xl lux-card-interactive active:scale-[0.97] md:active:scale-[0.99] flex flex-col justify-between h-full min-h-0 md:min-h-[204px]"
+                    className="group relative overflow-hidden text-left p-4 md:p-7 rounded-[22px] md:rounded-3xl lux-card-interactive active:scale-[0.97] md:active:scale-[0.99] flex flex-col justify-between h-full min-h-0 md:min-h-[212px]"
                   >
-                    <div className="flex items-start justify-between gap-1.5 md:gap-2">
-                      <div className="w-10.5 h-10.5 md:w-13 md:h-13 rounded-2xl bg-gradient-to-br from-gold/25 via-gold/10 to-transparent border border-gold/35 text-gold-light flex items-center justify-center md:group-hover:scale-105 md:group-hover:border-gold-light/70 transition-all shrink-0 shadow-[inset_0_1px_0_rgba(255,244,210,0.2)]">
-                        <Icon className="w-5 h-5 md:w-6 md:h-6" strokeWidth={2} />
+                    {/* Ambient luxury glow di sudut kartu */}
+                    <div
+                      className={`pointer-events-none absolute -top-10 -left-10 w-32 h-32 md:w-40 md:h-40 rounded-full bg-gradient-to-br ${item.glow} blur-2xl opacity-80 group-hover:opacity-100 transition-opacity`}
+                    />
+
+                    <div className="relative z-10 flex items-start justify-between gap-2">
+                      <div
+                        className={`w-14 h-14 sm:w-15 sm:h-15 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br ${item.iconBox} border flex items-center justify-center md:group-hover:scale-105 transition-all shrink-0 shadow-[inset_0_1px_0_rgba(255,244,210,0.22),0_8px_20px_rgba(0,0,0,0.38)]`}
+                      >
+                        <Icon className="w-7 h-7 sm:w-7.5 sm:h-7.5 md:w-8 md:h-8" strokeWidth={1.9} />
                       </div>
-                      <ArrowUpRight className="w-4.5 h-4.5 md:w-5 md:h-5 text-secondary/70 md:group-hover:text-gold-light md:group-hover:translate-x-0.5 md:group-hover:-translate-y-0.5 transition-all shrink-0" />
+                      <span className="w-7 h-7 md:w-8 md:h-8 rounded-xl bg-obsidian/55 border border-gold/18 flex items-center justify-center text-secondary/80 md:group-hover:text-gold-light md:group-hover:border-gold/45 transition-all shrink-0">
+                        <ArrowUpRight className="w-4 h-4 md:w-4.5 md:h-4.5 md:group-hover:translate-x-0.5 md:group-hover:-translate-y-0.5 transition-transform" />
+                      </span>
                     </div>
 
-                    <div className="mt-1.5 md:mt-6">
-                      <div className="text-[13px] md:text-[18.5px] font-bold tracking-tight text-ink md:group-hover:text-gold-light transition-colors leading-tight">
+                    <div className="relative z-10 mt-2 md:mt-6">
+                      <div className="text-[14.5px] sm:text-[15.5px] md:text-[19px] font-bold tracking-tight text-ink md:group-hover:text-gold-light transition-colors leading-snug">
                         {item.title}
                       </div>
-                      <div className="text-[10.5px] md:text-[13.5px] text-secondary mt-0.5 md:mt-1.5 leading-snug line-clamp-2">
+                      <div className="text-[11.5px] sm:text-[12px] md:text-[13.5px] text-secondary mt-1 leading-snug line-clamp-2">
                         {item.desc}
                       </div>
                     </div>
