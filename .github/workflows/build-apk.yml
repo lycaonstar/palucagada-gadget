@@ -81,11 +81,13 @@ jobs:
           cd android
           chmod +x gradlew
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-keystore.jks
-            export ANDROID_KEYSTORE_PATH="$(pwd)/app/release-keystore.jks"
+            echo "Building with PERMANENT RELEASE KEYSTORE..."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-keystore.p12
+            export ANDROID_KEYSTORE_PATH="$(pwd)/app/release-keystore.p12"
             ./gradlew assembleRelease
             APK_SRC="app/build/outputs/apk/release/app-release.apk"
           else
+            echo "WARNING: Building with temporary debug keystore (ANDROID_KEYSTORE_BASE64 not set)."
             ./gradlew assembleDebug
             APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
           fi
