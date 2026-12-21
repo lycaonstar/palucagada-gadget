@@ -13,9 +13,9 @@
   "vars": {
     "CLOUDFLARE": "1",
     "NODE_ENV": "production",
-    "APP_LATEST_VERSION": "1.0.2",
-    "APP_MIN_VERSION": "1.0.2",
+    "APP_LATEST_VERSION": "1.0.3",
+    "APP_MIN_VERSION": "1.0.3",
     "APP_UPDATE_URL": "https://github.com/lycaonstar/palucagada-gadget/releases/latest/download/PALUCAGADA-GADGET-latest.apk",
-    "APP_UPDATE_NOTES": "Update langsung di dalam aplikasi (progress bar + installer native tanpa buka browser), tanda tangan permanen agar update ke depan langsung menimpa tanpa uninstall, serta seluruh perbaikan navigasi Back & anti pull-to-refresh."
+    "APP_UPDATE_NOTES": "Hapus izin REQUEST_INSTALL_PACKAGES (hilangkan blokir Play Protect dropper), perbaiki ruang hitam dobel saat keyboard muncul di Login & form, perbaiki logo splash bocor ke dropdown pilih tipe/role, serta desain baru kartu Dashboard HP yang jauh lebih mewah & proporsional."
   }
 }
