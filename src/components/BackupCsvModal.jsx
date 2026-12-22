@@ -1,7 +1,56 @@
-import { useEffect, useState } from 'react';
-import { Calendar, Download, Loader2, X, FileSpreadsheet } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  X,
+  FileSpreadsheet,
+} from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { registerBackHandler } from '../lib/backHandler';
+
+const MONTH_NAMES = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const DAY_HEADERS = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
+
+function parseIsoDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return null;
+  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+}
+
+function toIsoDate(y, m, d) {
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function formatDisplayDate(iso) {
+  const p = parseIsoDate(iso);
+  if (!p) return iso || 'Pilih tanggal';
+  return `${String(p.d).padStart(2, '0')} / ${String(p.m).padStart(2, '0')} / ${p.y}`;
+}
+
+function formatPickerHeader(iso) {
+  const p = parseIsoDate(iso);
+  if (!p) return 'Pilih tanggal';
+  const dt = new Date(p.y, p.m - 1, p.d);
+  return `${DAY_SHORT[dt.getDay()]}, ${p.d} ${MONTH_SHORT[p.m - 1]}`;
+}
 
 export default function BackupCsvModal({
   open,
@@ -14,10 +63,26 @@ export default function BackupCsvModal({
   const [dates, setDates] = useState([]);
   const [loadingDates, setLoadingDates] = useState(false);
 
+  // Custom calendar picker state
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [draftDate, setDraftDate] = useState(todayWIB);
+  const initialParsed = parseIsoDate(todayWIB) || { y: new Date().getFullYear(), m: new Date().getMonth() + 1, d: new Date().getDate() };
+  const [viewYear, setViewYear] = useState(initialParsed.y);
+  const [viewMonth, setViewMonth] = useState(initialParsed.m);
+
+  const dateCountMap = useMemo(() => {
+    const map = new Map();
+    for (const item of dates) {
+      map.set(item.tanggal, Number(item.total || 0));
+    }
+    return map;
+  }, [dates]);
+
   useEffect(() => {
     if (!open) return undefined;
     let active = true;
     setSelectedDate(todayWIB);
+    setPickerOpen(false);
     setLoadingDates(true);
     apiRequest('/api/supervisor', { query: { scope: 'export_csv_dates' } }).then(
       ({ data, error }) => {
@@ -30,10 +95,17 @@ export default function BackupCsvModal({
     );
 
     const onKey = (e) => {
-      if (e.key === 'Escape' && !exporting) onClose?.();
+      if (e.key === 'Escape' && !exporting) {
+        if (pickerOpen) setPickerOpen(false);
+        else onClose?.();
+      }
     };
     window.addEventListener('keydown', onKey);
     const unregisterBack = registerBackHandler(() => {
+      if (pickerOpen) {
+        setPickerOpen(false);
+        return true;
+      }
       if (!exporting) onClose?.();
       return true;
     });
@@ -42,7 +114,39 @@ export default function BackupCsvModal({
       window.removeEventListener('keydown', onKey);
       unregisterBack();
     };
-  }, [open, todayWIB, exporting, onClose]);
+  }, [open, todayWIB, exporting, pickerOpen, onClose]);
+
+  const openPicker = () => {
+    if (exporting) return;
+    const base = parseIsoDate(selectedDate || todayWIB) || initialParsed;
+    setDraftDate(selectedDate || todayWIB);
+    setViewYear(base.y);
+    setViewMonth(base.m);
+    setPickerOpen(true);
+  };
+
+  const shiftMonth = (delta) => {
+    let m = viewMonth + delta;
+    let y = viewYear;
+    if (m < 1) {
+      m = 12;
+      y -= 1;
+    } else if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+    setViewYear(y);
+    setViewMonth(m);
+  };
+
+  const calendarCells = useMemo(() => {
+    const firstDay = new Date(viewYear, viewMonth - 1, 1).getDay(); // 0=Min
+    const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstDay; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    return cells;
+  }, [viewYear, viewMonth]);
 
   if (!open) return null;
 
@@ -95,14 +199,15 @@ export default function BackupCsvModal({
               Pilih Tanggal Backup (WIB)
             </label>
             <div className="flex gap-2">
-              <input
-                type="date"
-                value={selectedDate}
-                max={todayWIB}
+              <button
+                type="button"
                 disabled={exporting}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="flex-1 min-w-0 h-11 px-3.5 rounded-xl lux-input text-[14px] font-mono"
-              />
+                onClick={openPicker}
+                className="flex-1 min-w-0 h-11 px-3.5 rounded-xl lux-input text-[14px] font-mono flex items-center justify-between gap-2 text-left disabled:opacity-50"
+              >
+                <span className="truncate">{formatDisplayDate(selectedDate)}</span>
+                <Calendar className="w-4 h-4 text-gold-light shrink-0" />
+              </button>
               <button
                 type="button"
                 disabled={exporting || !selectedDate}
@@ -117,6 +222,14 @@ export default function BackupCsvModal({
                 <span>Unduh</span>
               </button>
             </div>
+            {dateCountMap.has(selectedDate) && (
+              <div className="text-[11px] text-gold-light flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-gold-light inline-block" />
+                <span>
+                  {dateCountMap.get(selectedDate)} unit tercatat / diperbarui pada tanggal ini.
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Daftar Tanggal yang Memiliki Data */}
@@ -188,6 +301,128 @@ export default function BackupCsvModal({
           </div>
         </div>
       </div>
+
+      {/* Custom Calendar Picker Overlay */}
+      {pickerOpen && (
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            setPickerOpen(false);
+          }}
+          className="fixed inset-0 z-60 bg-black/75 backdrop-blur-sm flex items-center justify-center p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[336px] rounded-[24px] bg-surface border border-gold/35 shadow-2xl overflow-hidden"
+          >
+            {/* Header */}
+            <div className="px-5 py-4 bg-obsidian/80 border-b border-border/80">
+              <div className="text-[12px] font-semibold text-secondary">
+                {parseIsoDate(draftDate)?.y || viewYear}
+              </div>
+              <div className="text-[24px] font-bold text-ink mt-0.5">
+                {formatPickerHeader(draftDate)}
+              </div>
+            </div>
+
+            {/* Month Nav */}
+            <div className="px-4 pt-3.5 pb-2 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Bulan sebelumnya"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-secondary hover:text-ink hover:bg-obsidian/60 transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="text-[14px] font-bold text-ink">
+                {MONTH_NAMES[viewMonth - 1]} {viewYear}
+              </div>
+              <button
+                type="button"
+                onClick={() => shiftMonth(1)}
+                aria-label="Bulan berikutnya"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-secondary hover:text-ink hover:bg-obsidian/60 transition"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Day Headers */}
+            <div className="grid grid-cols-7 gap-1 px-3 pb-1 text-center">
+              {DAY_HEADERS.map((h, i) => (
+                <div key={i} className="text-[11px] font-semibold text-secondary py-1">
+                  {h}
+                </div>
+              ))}
+            </div>
+
+            {/* Calendar Grid */}
+            <div className="grid grid-cols-7 gap-1 px-3 pb-3 text-center">
+              {calendarCells.map((day, idx) => {
+                if (!day) return <div key={`empty-${idx}`} />;
+                const iso = toIsoDate(viewYear, viewMonth, day);
+                const isFuture = todayWIB && iso > todayWIB;
+                const isSelected = iso === draftDate;
+                const count = dateCountMap.get(iso) || 0;
+                const hasData = count > 0;
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    disabled={isFuture}
+                    onClick={() => setDraftDate(iso)}
+                    title={hasData ? `${count} unit tercatat` : undefined}
+                    className={`relative h-9 rounded-full text-[13px] font-medium flex flex-col items-center justify-center transition ${
+                      isSelected
+                        ? 'bg-gold text-obsidian font-bold shadow'
+                        : hasData
+                          ? 'bg-gold/15 text-gold-light border border-gold/40 hover:bg-gold/25'
+                          : isFuture
+                            ? 'text-secondary/35 cursor-not-allowed'
+                            : 'text-ink hover:bg-obsidian/70'
+                    }`}
+                  >
+                    <span>{day}</span>
+                    {hasData && !isSelected && (
+                      <span className="absolute bottom-1 w-1 h-1 rounded-full bg-gold-light" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Legend */}
+            <div className="px-4 pb-2.5 flex items-center gap-2 text-[11px] text-secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-gold-light inline-block" />
+                <span>Ada data / aktivitas</span>
+              </span>
+            </div>
+
+            {/* Actions */}
+            <div className="px-4 py-3 border-t border-border/80 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPickerOpen(false)}
+                className="px-3.5 py-2 rounded-lg text-[12.5px] font-bold uppercase tracking-wide text-secondary hover:text-ink transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedDate(draftDate);
+                  setPickerOpen(false);
+                }}
+                className="px-4 py-2 rounded-lg text-[12.5px] font-bold uppercase tracking-wide text-gold-light hover:bg-gold/15 transition"
+              >
+                Setel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
