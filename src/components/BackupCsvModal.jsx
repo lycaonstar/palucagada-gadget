@@ -78,6 +78,7 @@ export default function BackupCsvModal({
     return map;
   }, [dates]);
 
+  // 1. Inisialisasi & ambil daftar tanggal hanya saat modal dibuka
   useEffect(() => {
     if (!open) return undefined;
     let active = true;
@@ -93,7 +94,14 @@ export default function BackupCsvModal({
         setLoadingDates(false);
       }
     );
+    return () => {
+      active = false;
+    };
+  }, [open, todayWIB]);
 
+  // 2. Listener Escape & tombol Back Android (tanpa reset state / re-fetch)
+  useEffect(() => {
+    if (!open) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape' && !exporting) {
         if (pickerOpen) setPickerOpen(false);
@@ -110,11 +118,10 @@ export default function BackupCsvModal({
       return true;
     });
     return () => {
-      active = false;
       window.removeEventListener('keydown', onKey);
       unregisterBack();
     };
-  }, [open, todayWIB, exporting, pickerOpen, onClose]);
+  }, [open, exporting, pickerOpen, onClose]);
 
   const openPicker = () => {
     if (exporting) return;
