@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { getEnv } from './runtimeEnv.js';
 
 export const SESSION_COOKIE_NAME = 'cees_session';
-const TOKEN_TTL_SECONDS = 60 * 60 * 12; // 12 jam (batas aman 1 shift)
+const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 hari (tetap login kecuali tekan Logout / dicabut Supervisor)
 const PBKDF2_ITERATIONS = 100000; // Batas maksimum native WebCrypto di Cloudflare Workers
 
 let warnedDevSecret = false;
@@ -193,12 +193,13 @@ function isSecureRequest(req) {
 }
 
 export function setSessionCookie(res, token, req) {
-  // Tanpa Max-Age agar menjadi session cookie (otomatis terhapus saat browser/app ditutup)
+  // Max-Age 30 hari agar sesi tetap tersimpan saat aplikasi ditutup (logout hanya saat tekan Keluar atau dicabut server)
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Strict',
+    `Max-Age=${TOKEN_TTL_SECONDS}`,
   ];
   if (isSecureRequest(req)) {
     parts.push('Secure');

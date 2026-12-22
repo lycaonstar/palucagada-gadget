@@ -21,7 +21,7 @@ const APK_TOKEN_KEY = 'palucagada_apk_session_token';
 function getApkToken() {
   if (!IS_NATIVE_APK) return '';
   try {
-    return sessionStorage.getItem(APK_TOKEN_KEY) || '';
+    return localStorage.getItem(APK_TOKEN_KEY) || '';
   } catch {
     return '';
   }
@@ -30,8 +30,8 @@ function getApkToken() {
 function setApkToken(token) {
   if (!IS_NATIVE_APK) return;
   try {
-    if (token) sessionStorage.setItem(APK_TOKEN_KEY, String(token));
-    else sessionStorage.removeItem(APK_TOKEN_KEY);
+    if (token) localStorage.setItem(APK_TOKEN_KEY, String(token));
+    else localStorage.removeItem(APK_TOKEN_KEY);
   } catch {
     // Abaikan error storage
   }

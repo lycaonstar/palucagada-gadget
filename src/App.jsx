@@ -21,7 +21,40 @@ const ScanTerjual = lazy(loadScanTerjual);
 const Aktivitas = lazy(loadAktivitas);
 const PanduanSop = lazy(loadPanduanSop);
 
-const TAB_SESSION_KEY = 'cees_tab_session_active';
+const CACHED_USER_KEY = 'palucagada_cached_user';
+
+function readCachedUser() {
+  try {
+    const raw = localStorage.getItem(CACHED_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.id ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(userObj) {
+  try {
+    if (userObj && userObj.id) {
+      localStorage.setItem(CACHED_USER_KEY, JSON.stringify(userObj));
+    } else {
+      localStorage.removeItem(CACHED_USER_KEY);
+    }
+  } catch {
+    // Abaikan error storage
+  }
+}
+
+function clearStoredSession() {
+  try {
+    localStorage.removeItem(CACHED_USER_KEY);
+    localStorage.removeItem('cees_last_page');
+    sessionStorage.removeItem('cees_tab_session_active');
+  } catch {
+    // Abaikan error storage
+  }
+}
 
 const VALID_PAGES = new Set([
   'dashboard',
@@ -126,67 +159,58 @@ export default function App() {
   useEffect(() => {
     let active = true;
     initializingRef.current = true;
-    // CEK SESSION EXISTING DULU
-    const checkSession = async () => {
-      let hasTabSession = false;
+
+    const restoreUserSession = (sessionUser, shouldResetHistory = true) => {
+      hasUserRef.current = true;
+      writeCachedUser(sessionUser);
+      setUser(sessionUser);
+
+      let restorePage = 'dashboard';
       try {
-        hasTabSession = sessionStorage.getItem(TAB_SESSION_KEY) === '1';
-      } catch {
-        hasTabSession = false;
-      }
-
-      if (!hasTabSession) {
-        try {
-          await authApi.logout();
-        } catch {
-          // Abaikan error jaringan saat membersihkan cookie lama
-        }
-        try {
-          localStorage.removeItem('cees_last_page');
-        } catch {
-          // Abaikan error storage
-        }
-        if (!active) return;
-        hasUserRef.current = false;
-        setUser(null);
-        setPage('dashboard');
-        window.history.replaceState({ page: 'login' }, '');
-        setLoadingAuth(false);
-        initializingRef.current = false;
-        return;
-      }
-
-      const { user: sessionUser } = await authApi.getSession();
-
-      if (!active) return;
-
-      if (sessionUser) {
-        hasUserRef.current = true;
-        setUser(sessionUser);
-
-        // RESTORE lastPage DARI localStorage (kalau ada & valid)
         const savedPage = localStorage.getItem('cees_last_page');
-        const restorePage = (savedPage && VALID_PAGES.has(savedPage)) ? savedPage : 'dashboard';
-        setPage(restorePage);
+        if (savedPage && VALID_PAGES.has(savedPage)) restorePage = savedPage;
+      } catch {
+        // Abaikan error storage
+      }
+      setPage(restorePage);
 
-        // Gunakan replaceState/pushState agar dashboard selalu berada di bawah restorePage
+      if (shouldResetHistory) {
         window.history.replaceState({ page: 'login_guard' }, '');
         window.history.pushState({ page: 'dashboard' }, '');
         if (restorePage !== 'dashboard') {
           window.history.pushState({ page: restorePage }, '');
         }
+      }
+    };
+
+    const clearToLogin = () => {
+      hasUserRef.current = false;
+      setUser(null);
+      setPage('dashboard');
+      clearStoredSession();
+      window.history.replaceState({ page: 'login' }, '');
+    };
+
+    // Pulihkan sesi tersimpan dari cache lokal agar tetap login saat app ditutup tanpa tekan Logout
+    const checkSession = async () => {
+      const cachedUser = readCachedUser();
+      if (cachedUser && active) {
+        restoreUserSession(cachedUser, true);
+        setLoadingAuth(false);
+      }
+
+      const { user: sessionUser, error } = await authApi.getSession();
+
+      if (!active) return;
+
+      if (sessionUser) {
+        restoreUserSession(sessionUser, !cachedUser);
+      } else if (cachedUser && error?.status === 0) {
+        // Sedang offline sementara — tetap pertahankan cache login lokal
+        hasUserRef.current = true;
       } else {
-        hasUserRef.current = false;
-        setUser(null);
-        setPage('dashboard');
-        try {
-          sessionStorage.removeItem(TAB_SESSION_KEY);
-          localStorage.removeItem('cees_last_page');
-        } catch {
-          // Abaikan error storage
-        }
-        // Login page - replaceState biar back dari login keluar app
-        window.history.replaceState({ page: 'login' }, '');
+        // Token kadaluarsa / dicabut server / belum pernah login
+        clearToLogin();
       }
       setLoadingAuth(false);
       initializingRef.current = false;
@@ -195,16 +219,7 @@ export default function App() {
 
     const handleUnauthorized = () => {
       if (initializingRef.current) return;
-      hasUserRef.current = false;
-      setUser(null);
-      setPage('dashboard');
-      try {
-        sessionStorage.removeItem(TAB_SESSION_KEY);
-        localStorage.removeItem('cees_last_page');
-      } catch {
-        // Abaikan error storage
-      }
-      window.history.replaceState({ page: 'login' }, '');
+      clearToLogin();
     };
 
     window.addEventListener(UNAUTHORIZED_EVENT_NAME, handleUnauthorized);
@@ -315,8 +330,8 @@ export default function App() {
   const handleLoginSuccess = (loggedInUser) => {
     hasUserRef.current = Boolean(loggedInUser);
     inAppBackRef.current = false;
+    writeCachedUser(loggedInUser);
     try {
-      sessionStorage.setItem(TAB_SESSION_KEY, '1');
       localStorage.setItem('cees_last_page', 'dashboard');
     } catch {
       // Abaikan error storage
@@ -326,6 +341,11 @@ export default function App() {
     window.scrollTo(0, 0);
     window.history.replaceState({ page: 'login_guard' }, '');
     window.history.pushState({ page: 'dashboard' }, '');
+  };
+
+  const handleUserUpdated = (nextUser) => {
+    writeCachedUser(nextUser);
+    setUser(nextUser);
   };
 
   const navigateTo = (targetPage) => {
@@ -367,12 +387,7 @@ export default function App() {
       hasUserRef.current = false;
       setUser(null);
       setPage('dashboard');
-      try {
-        sessionStorage.removeItem(TAB_SESSION_KEY);
-        localStorage.removeItem('cees_last_page'); // CLEAR
-      } catch {
-        // Abaikan error storage
-      }
+      clearStoredSession();
       window.history.replaceState({ page: 'login' }, '');
     }
   };
@@ -421,7 +436,7 @@ export default function App() {
         user={user}
         onNavigate={navigateTo}
         onLogout={handleLogout}
-        onUserUpdated={setUser}
+        onUserUpdated={handleUserUpdated}
       />
     );
   };

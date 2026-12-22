@@ -13,9 +13,9 @@
   "vars": {
     "CLOUDFLARE": "1",
     "NODE_ENV": "production",
-    "APP_LATEST_VERSION": "1.0.7",
-    "APP_MIN_VERSION": "1.0.7",
+    "APP_LATEST_VERSION": "1.0.8",
+    "APP_MIN_VERSION": "1.0.8",
     "APP_UPDATE_URL": "https://github.com/lycaonstar/palucagada-gadget/releases/latest/download/PALUCAGADA-GADGET-latest.apk",
-    "APP_UPDATE_NOTES": "Nama aplikasi diperbarui menjadi PALUCAGADA (tanpa tambahan Gadget)."
+    "APP_UPDATE_NOTES": "Sesi login sekarang tersimpan otomatis di aplikasi (tetap login saat keluar app tanpa tekan Keluar/Logout, berlaku 30 hari kecuali dicabut Supervisor)."
   }
 }
