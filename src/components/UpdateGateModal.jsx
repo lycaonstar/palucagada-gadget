@@ -119,7 +119,7 @@ export default function UpdateGateModal() {
           <div className="mx-auto w-20 h-20 rounded-2xl p-1 bg-gradient-to-br from-gold/45 via-gold/15 to-white/10 shadow-[0_14px_36px_rgba(0,0,0,0.55)] mb-4">
             <img
               src="/logo-palucagada-icon.png"
-              alt="PALUCAGADA GADGET"
+              alt="PALUCAGADA"
               className="w-full h-full rounded-xl object-cover"
             />
           </div>

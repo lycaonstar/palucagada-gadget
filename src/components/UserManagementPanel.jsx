@@ -113,7 +113,7 @@ export default function UserManagementPanel({ currentUser, compact = false }) {
 
   const handleCopyCreds = async () => {
     if (!createdCreds) return;
-    const text = `Akun PALUCAGADA GADGET\nURL: ${window.location.origin}\nNama: ${createdCreds.nama}\nRole: ${createdCreds.role}\nID Login: ${createdCreds.id}\nPassword: ${createdCreds.password}`;
+    const text = `Akun PALUCAGADA\nURL: ${window.location.origin}\nNama: ${createdCreds.nama}\nRole: ${createdCreds.role}\nID Login: ${createdCreds.id}\nPassword: ${createdCreds.password}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedCreds(true);

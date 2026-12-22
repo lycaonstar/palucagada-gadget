@@ -189,12 +189,12 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
           <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3.5 min-w-0">
             <img
               src="/logo-palucagada-icon.png"
-              alt="PALUCAGADA GADGET"
+              alt="PALUCAGADA"
               className="h-8 w-8 sm:h-9 sm:w-9 md:h-11 md:w-11 rounded-xl border border-gold/40 object-cover shrink-0 shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
             />
             <div className="min-w-0">
               <h1 className="font-display text-[12.5px] sm:text-[16px] md:text-[18px] font-bold tracking-[0.04em] sm:tracking-[0.07em] lux-gold-text truncate leading-tight">
-                PALUCAGADA GADGET
+                PALUCAGADA
               </h1>
               <p className="text-[11px] md:text-[12.5px] text-secondary truncate">
                 <span className="font-bold text-ink">{nama}</span> ·{' '}
@@ -348,7 +348,7 @@ export default function Dashboard({ user, onNavigate, onLogout, onUserUpdated })
 
       <footer className="py-2 md:py-5 px-4 text-center shrink-0">
         <span className="md:inline-block md:px-5 md:py-1.5 md:rounded-full md:bg-card/80 md:border md:border-gold/20 md:backdrop-blur-md text-[10.5px] md:text-[11.5px] text-secondary font-medium tracking-wide">
-          <span className="text-gold-light font-semibold">PALUCAGADA GADGET</span> · Sistem Inventori &amp; SO · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.1'}
+          <span className="text-gold-light font-semibold">PALUCAGADA</span> · Sistem Inventori &amp; SO · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.7'}
         </span>
       </footer>
 

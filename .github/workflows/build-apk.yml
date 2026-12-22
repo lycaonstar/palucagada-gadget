@@ -105,14 +105,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: PALUCAGADA GADGET ${{ steps.meta.outputs.tag }}
+          name: PALUCAGADA ${{ steps.meta.outputs.tag }}
           body: |
-            Aplikasi Android **PALUCAGADA GADGET** (${{ steps.meta.outputs.tag }}).
+            Aplikasi Android **PALUCAGADA** (${{ steps.meta.outputs.tag }}).
 
             **Cara Install di HP Android:**
             1. Tap file `PALUCAGADA-GADGET-${{ steps.meta.outputs.tag }}.apk` di bawah untuk mengunduh.
             2. Buka file yang terunduh → izinkan *Install from unknown sources* jika diminta → klik **Install**.
-            3. Buka aplikasi **PALUCAGADA GADGET** dari layar utama HP.
+            3. Buka aplikasi **PALUCAGADA** dari layar utama HP.
           files: |
             release-apk/PALUCAGADA-GADGET-${{ steps.meta.outputs.tag }}.apk
             release-apk/PALUCAGADA-GADGET-latest.apk

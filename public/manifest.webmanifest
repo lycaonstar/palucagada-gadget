@@ -1,7 +1,7 @@
 {
-  "name": "PALUCAGADA GADGET",
+  "name": "PALUCAGADA",
   "short_name": "PALUCAGADA",
-  "description": "Sistem Inventori, Label QR & Stock Opname PALUCAGADA GADGET",
+  "description": "Sistem Inventori, Label QR & Stock Opname PALUCAGADA",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

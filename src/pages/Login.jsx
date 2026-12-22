@@ -79,7 +79,7 @@ export default function Login({ onLoginSuccess }) {
           <div className="p-2 rounded-[32px] bg-gradient-to-br from-gold/40 via-gold/12 to-white/8 shadow-[0_28px_80px_rgba(0,0,0,0.68),0_0_52px_rgba(216,180,94,0.16)]">
             <img
               src="/logo-palucagada.png"
-              alt="PALUCAGADA GADGET"
+              alt="PALUCAGADA"
               className="w-72 lg:w-80 h-auto rounded-[26px] object-cover block"
             />
           </div>
@@ -103,12 +103,12 @@ export default function Login({ onLoginSuccess }) {
             <div className="p-1.5 rounded-[20px] bg-gradient-to-br from-gold/45 via-gold/15 to-white/10 shadow-[0_14px_36px_rgba(0,0,0,0.55),0_0_24px_rgba(216,180,94,0.18)] mb-3.5">
               <img
                 src="/logo-palucagada.png"
-                alt="PALUCAGADA GADGET"
+                alt="PALUCAGADA"
                 className="w-24 h-24 rounded-[15px] object-cover block"
               />
             </div>
             <h1 className="font-display text-[20px] font-bold tracking-[0.08em] lux-gold-text leading-tight">
-              PALUCAGADA GADGET
+              PALUCAGADA
             </h1>
             <p className="text-[12px] text-secondary mt-1 tracking-wide">
               Apa Lu Cari Gua Ada · Inventori &amp; SO
@@ -214,7 +214,7 @@ export default function Login({ onLoginSuccess }) {
 
         <footer className="md:hidden text-center pt-4 shrink-0">
           <p className="font-display text-[11px] tracking-[0.16em] text-gold/75 uppercase">
-            PALUCAGADA GADGET
+            PALUCAGADA
           </p>
         </footer>
       </div>

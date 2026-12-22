@@ -92,12 +92,12 @@ function QrStickerItem({ u, qrSize = 72 }) {
           </div>
         </div>
 
-        {/* Kanan: QR Code + Logo PALUCAGADA GADGET */}
+        {/* Kanan: QR Code + Logo PALUCAGADA */}
         <div className="cees-qr-col">
           <QRCodeSVG value={buildQrPayload(u)} size={qrSize} level="L" />
           <img
             src="/logo-palucagada-icon.png"
-            alt="PALUCAGADA GADGET"
+            alt="PALUCAGADA"
             className="cees-qr-logo"
           />
         </div>

@@ -489,7 +489,7 @@ export default function ScanSo({ user, onBack }) {
 
   return (
     <div className={`min-h-[100dvh] bg-transparent flex flex-col ${sessionStarted && !reportDone ? 'pb-28 lg:pb-0' : 'pb-8'}`}>
-      <Header title="Scan SO / Stock Opname" subtitle="PALUCAGADA GADGET · Audit Fisik Harian" onBack={onBack} />
+      <Header title="Scan SO / Stock Opname" subtitle="PALUCAGADA · Audit Fisik Harian" onBack={onBack} />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 lg:px-12 py-4 sm:py-8">
         {reportDone ? (

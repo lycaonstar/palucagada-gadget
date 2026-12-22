@@ -74,7 +74,7 @@ export default function Header({ title, subtitle, badge, showLogo = true, onBack
           {showLogo && (
             <img
               src="/logo-palucagada-icon.png"
-              alt="PALUCAGADA GADGET"
+              alt="PALUCAGADA"
               className="hidden sm:block h-8.5 w-8.5 sm:h-10 sm:w-10 lg:h-11 lg:w-11 rounded-xl border border-gold/35 object-cover shrink-0 shadow-[0_4px_14px_rgba(0,0,0,0.4)]"
             />
           )}

@@ -1,6 +1,6 @@
 {
   "appId": "com.palucagada.gadget",
-  "appName": "PALUCAGADA GADGET",
+  "appName": "PALUCAGADA",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
